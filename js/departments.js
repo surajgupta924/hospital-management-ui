@@ -16,7 +16,7 @@
           <p>${depts.length} clinical &amp; diagnostic departments</p>
         </div>
         <div class="page-header-actions">
-          <button class="btn btn-primary" id="addDeptBtn"><i class="fa-solid fa-plus"></i> Add Department</button>
+          ${HMSAuth.can('departments', 'create') ? `<button class="btn btn-primary" id="addDeptBtn"><i class="fa-solid fa-plus"></i> Add Department</button>` : ''}
         </div>
       </div>
 
@@ -54,7 +54,7 @@
       </div>
     `;
 
-    document.getElementById('addDeptBtn').addEventListener('click', () => openDeptForm(null, container));
+    document.getElementById('addDeptBtn')?.addEventListener('click', () => openDeptForm(null, container));
     container.querySelectorAll('[data-edit-dept]').forEach((b) => b.addEventListener('click', () => openDeptForm(b.dataset.editDept, container)));
     container.querySelectorAll('[data-view-dept]').forEach((b) => b.addEventListener('click', () => {
       const dep = HMSStorage.getById(HMSStorage.KEYS.DEPARTMENTS, b.dataset.viewDept);

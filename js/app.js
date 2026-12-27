@@ -195,12 +195,32 @@
   }
 
   function navigate(moduleId, params = {}) {
-    if (!HMSAuth.hasModuleAccess(moduleId)) {
-      HMSNotifications.toast('Access denied for your role.', 'error');
-      moduleId = 'dashboard';
-    }
     currentModule = moduleId;
     window.location.hash = moduleId;
+
+    if (!HMSAuth.hasModuleAccess(moduleId)) {
+      HMSNotifications.toast('Access denied for your role.', 'error');
+      renderSidebar();
+      destroyCharts();
+      const titleEl = document.getElementById('headerPageTitle');
+      const subEl = document.getElementById('headerBreadcrumb');
+      if (titleEl) titleEl.textContent = 'Access Denied';
+      if (subEl) subEl.textContent = 'Restricted Module';
+      const main = document.getElementById('mainContent');
+      if (main) {
+        main.innerHTML = `
+          <div class="card" style="max-width:520px;margin:48px auto;">
+            <div class="empty-state" style="padding:48px 28px;">
+              <i class="fa-solid fa-shield-halved text-danger" style="font-size:48px;color:var(--danger);"></i>
+              <h3 style="font-size:20px;font-weight:700;margin-top:8px;">Access Denied</h3>
+              <p class="text-muted fs-sm mt-2 mb-4">Your current role (<strong>${escapeHtml(HMSAuth.getCurrentUser()?.role || 'Unknown')}</strong>) does not have permission to view the <strong>${escapeHtml(moduleId)}</strong> module.</p>
+              <button class="btn btn-primary" onclick="HMSApp.navigate('dashboard')"><i class="fa-solid fa-arrow-left"></i> Return to Dashboard</button>
+            </div>
+          </div>
+        `;
+      }
+      return;
+    }
 
     // Update header title
     let meta = { label: 'Dashboard', subtitle: 'Overview & Live Metrics' };
@@ -310,9 +330,11 @@
         return;
       }
       const matches = [];
+      const user = HMSAuth.getCurrentUser();
       if (HMSAuth.hasModuleAccess('patients')) {
+        const accessibleIds = HMSPermissions.getAccessiblePatientIds(user);
         HMSStorage.getAll(HMSStorage.KEYS.PATIENTS)
-          .filter((p) => p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q))
+          .filter((p) => accessibleIds.includes(p.id) && (p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q)))
           .slice(0, 4)
           .forEach((p) => matches.push({ type: 'Patient', title: p.name, sub: `${p.id} • ${p.phone}`, module: 'patients', id: p.id }));
       }
@@ -322,7 +344,7 @@
           .slice(0, 3)
           .forEach((d) => matches.push({ type: 'Doctor', title: d.name, sub: `${d.department} • ${d.specialization}`, module: 'doctors', id: d.id }));
       }
-      if (HMSAuth.hasModuleAccess('medicines') || HMSAuth.hasModuleAccess('pharmacy')) {
+      if (HMSAuth.hasModuleAccess('pharmacy')) {
         HMSStorage.getAll(HMSStorage.KEYS.MEDICINES)
           .filter((m) => m.name.toLowerCase().includes(q))
           .slice(0, 3)
@@ -402,6 +424,9 @@
     });
 
     profDrop?.querySelectorAll('[data-nav]').forEach((el) => {
+      if (!HMSAuth.hasModuleAccess(el.dataset.nav)) {
+        el.style.display = 'none';
+      }
       el.addEventListener('click', () => {
         profDrop.classList.remove('open');
         navigate(el.dataset.nav);

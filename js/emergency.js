@@ -22,9 +22,9 @@
           </div>
           <h2 style="font-size:22px;font-weight:800;margin-top:4px;">${activeCount} Active ER Cases (${criticalCount} Critical)</h2>
         </div>
-        <button class="btn" style="background:#fff;color:#991b1b;font-weight:700;" id="addErBtn">
+        ${HMSAuth.can('emergency', 'create') ? `<button class="btn" style="background:#fff;color:#991b1b;font-weight:700;" id="addErBtn">
           <i class="fa-solid fa-truck-medical"></i> Register Emergency Case
-        </button>
+        </button>` : ''}
       </div>
 
       <div class="card">
@@ -79,7 +79,7 @@
       </div>
     `;
 
-    document.getElementById('addErBtn').addEventListener('click', () => openEmergencyForm(null, container));
+    document.getElementById('addErBtn')?.addEventListener('click', () => openEmergencyForm(null, container));
     container.querySelectorAll('[data-er-status]').forEach((sel) => {
       sel.addEventListener('change', () => {
         HMSStorage.update(HMSStorage.KEYS.EMERGENCIES, sel.dataset.erStatus, { status: sel.value });

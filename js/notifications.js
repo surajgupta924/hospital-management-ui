@@ -88,8 +88,13 @@
     });
 
     // 5. Today's Upcoming Appointments
+    const user = HMSAuth.getCurrentUser();
     const appts = HMSStorage.getAll(HMSStorage.KEYS.APPOINTMENTS);
-    appts.filter((a) => a.date === today && (a.status === 'Scheduled' || a.status === 'Confirmed')).forEach((a) => {
+    appts.filter((a) => {
+      if (a.date !== today || (a.status !== 'Scheduled' && a.status !== 'Confirmed')) return false;
+      if (user?.role === 'Doctor' && user.doctorId) return a.doctorId === user.doctorId;
+      return true;
+    }).forEach((a) => {
       const p = HMSStorage.getById(HMSStorage.KEYS.PATIENTS, a.patientId);
       alerts.push({
         type: 'info',

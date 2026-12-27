@@ -20,7 +20,7 @@
           <p>${availableBeds} beds available &bull; ${occupiedBeds} beds currently occupied</p>
         </div>
         <div class="page-header-actions">
-          <button class="btn btn-primary" id="admitPatientBtn"><i class="fa-solid fa-bed-pulse"></i> Admit Patient</button>
+          ${HMSAuth.can('admissions', 'create') ? `<button class="btn btn-primary" id="admitPatientBtn"><i class="fa-solid fa-bed-pulse"></i> Admit Patient</button>` : ''}
         </div>
       </div>
 
@@ -103,7 +103,7 @@
       </div>
     `;
 
-    document.getElementById('admitPatientBtn').addEventListener('click', () => openAdmissionForm(null, container));
+    document.getElementById('admitPatientBtn')?.addEventListener('click', () => openAdmissionForm(null, container));
     container.querySelectorAll('[data-edit-adm]').forEach((b) => b.addEventListener('click', () => openAdmissionForm(b.dataset.editAdm, container)));
     container.querySelectorAll('[data-discharge-adm]').forEach((b) => {
       b.addEventListener('click', () => {

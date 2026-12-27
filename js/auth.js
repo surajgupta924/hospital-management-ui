@@ -4,39 +4,6 @@
 (function (window) {
   'use strict';
 
-  const ROLE_PERMISSIONS = {
-    Admin: {
-      modules: [
-        'dashboard', 'patients', 'doctors', 'appointments', 'opd',
-        'admissions', 'departments', 'pharmacy', 'laboratory',
-        'billing', 'staff', 'emergency', 'reports', 'settings'
-      ],
-      canDelete: true,
-      canEditSettings: true
-    },
-    Doctor: {
-      modules: [
-        'dashboard', 'patients', 'appointments', 'opd', 'laboratory', 'emergency'
-      ],
-      canDelete: false,
-      canEditSettings: false
-    },
-    Receptionist: {
-      modules: [
-        'dashboard', 'patients', 'doctors', 'appointments', 'opd', 'admissions', 'billing', 'emergency'
-      ],
-      canDelete: false,
-      canEditSettings: false
-    },
-    Pharmacist: {
-      modules: [
-        'dashboard', 'pharmacy', 'patients'
-      ],
-      canDelete: false,
-      canEditSettings: false
-    }
-  };
-
   function getCurrentUser() {
     return HMSStorage.get(HMSStorage.KEYS.SESSION, null);
   }
@@ -59,6 +26,7 @@
       email: user.email,
       role: user.role,
       doctorId: user.doctorId || null,
+      patientId: user.patientId || null,
       avatar: user.avatar || user.name.slice(0, 2).toUpperCase(),
       loginAt: new Date().toISOString()
     };
@@ -89,18 +57,20 @@
     return true;
   }
 
-  function hasModuleAccess(moduleId) {
-    const user = getCurrentUser();
-    if (!user) return false;
-    const perms = ROLE_PERMISSIONS[user.role];
-    if (!perms) return false;
-    return perms.modules.includes(moduleId);
+  function can(moduleId, action = 'view') {
+    return HMSPermissions.can(getCurrentUser(), moduleId, action);
   }
 
-  function canDelete() {
+  function hasModuleAccess(moduleId) {
+    return can(moduleId, 'view');
+  }
+
+  function canDelete(moduleId = null) {
     const user = getCurrentUser();
     if (!user) return false;
-    return !!(ROLE_PERMISSIONS[user.role] && ROLE_PERMISSIONS[user.role].canDelete);
+    if (moduleId) return HMSPermissions.can(user, moduleId, 'delete');
+    const norm = HMSPermissions.normalizeRole(user.role);
+    return norm === 'Hospital Admin' || norm === 'Super Admin';
   }
 
   function updateSessionProfile(patch) {
@@ -113,12 +83,12 @@
   }
 
   window.HMSAuth = {
-    ROLE_PERMISSIONS,
     getCurrentUser,
     isAuthenticated,
     login,
     logout,
     requireAuth,
+    can,
     hasModuleAccess,
     canDelete,
     updateSessionProfile

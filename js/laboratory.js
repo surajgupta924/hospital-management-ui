@@ -30,7 +30,7 @@
           <p>${all.length} diagnostic test orders &bull; ${all.filter((x) => x.status === 'Completed').length} completed reports</p>
         </div>
         <div class="page-header-actions">
-          <button class="btn btn-primary" id="addLabBtn"><i class="fa-solid fa-flask-vial"></i> Order Lab Test</button>
+          ${HMSAuth.can('laboratory', 'create') ? `<button class="btn btn-primary" id="addLabBtn"><i class="fa-solid fa-flask-vial"></i> Order Lab Test</button>` : ''}
         </div>
       </div>
 
@@ -86,9 +86,9 @@
                         </td>
                         <td>
                           <div class="table-actions">
-                            <button class="btn-icon" title="Record Result / Edit" data-edit-lab="${l.id}"><i class="fa-regular fa-pen-to-square"></i></button>
+                            ${HMSAuth.can('laboratory', 'edit') ? `<button class="btn-icon" title="Record Result / Edit" data-edit-lab="${l.id}"><i class="fa-regular fa-pen-to-square"></i></button>` : ''}
                             <button class="btn-icon" title="Print Lab Report" data-print-lab="${l.id}"><i class="fa-solid fa-print"></i></button>
-                            ${HMSAuth.canDelete() ? `<button class="btn-icon danger" data-del-lab="${l.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                            ${HMSAuth.can('laboratory', 'delete') ? `<button class="btn-icon danger" data-del-lab="${l.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                           </div>
                         </td>
                       </tr>
@@ -100,7 +100,7 @@
       </div>
     `;
 
-    document.getElementById('addLabBtn').addEventListener('click', () => openLabForm(null, container));
+    document.getElementById('addLabBtn')?.addEventListener('click', () => openLabForm(null, container));
     document.getElementById('labSearch').addEventListener('input', (e) => { state.search = e.target.value; renderLaboratory(container); });
     document.getElementById('labCatFilter').addEventListener('change', (e) => { state.category = e.target.value; renderLaboratory(container); });
     document.getElementById('labStatusFilter').addEventListener('change', (e) => { state.status = e.target.value; renderLaboratory(container); });

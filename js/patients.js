@@ -19,7 +19,12 @@
   };
 
   function renderPatients(container, params = {}) {
-    const all = HMSStorage.getAll(HMSStorage.KEYS.PATIENTS);
+    const user = HMSAuth.getCurrentUser();
+    const accessibleIds = HMSPermissions.getAccessiblePatientIds(user);
+    const all = HMSStorage.getAll(HMSStorage.KEYS.PATIENTS).filter((p) => accessibleIds.includes(p.id));
+    const canCreate = HMSAuth.can('patients', 'create');
+    const canEdit = HMSAuth.can('patients', 'edit');
+    const canDel = HMSAuth.can('patients', 'delete');
 
     let filtered = all.filter((p) => {
       const q = state.search.toLowerCase();
@@ -58,7 +63,7 @@
           <p>${all.length} registered patients in electronic health records</p>
         </div>
         <div class="page-header-actions">
-          <button class="btn btn-primary" id="addPatientBtn"><i class="fa-solid fa-user-plus"></i> Register Patient</button>
+          ${canCreate ? `<button class="btn btn-primary" id="addPatientBtn"><i class="fa-solid fa-user-plus"></i> Register Patient</button>` : ''}
         </div>
       </div>
 
@@ -124,8 +129,8 @@
                     <td>
                       <div class="table-actions">
                         <button class="btn-icon" title="View EHR Profile" data-view-pat="${p.id}"><i class="fa-regular fa-eye"></i></button>
-                        <button class="btn-icon" title="Edit Patient" data-edit-pat="${p.id}"><i class="fa-regular fa-pen-to-square"></i></button>
-                        ${HMSAuth.canDelete() ? `<button class="btn-icon danger" title="Delete Patient" data-del-pat="${p.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                        ${canEdit ? `<button class="btn-icon" title="Edit Patient" data-edit-pat="${p.id}"><i class="fa-regular fa-pen-to-square"></i></button>` : ''}
+                        ${canDel ? `<button class="btn-icon danger" title="Delete Patient" data-del-pat="${p.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                       </div>
                     </td>
                   </tr>
@@ -144,7 +149,7 @@
     }));
 
     // Bindings
-    document.getElementById('addPatientBtn').addEventListener('click', () => openPatientForm(null, container));
+    document.getElementById('addPatientBtn')?.addEventListener('click', () => openPatientForm(null, container));
     document.getElementById('patSearch').addEventListener('input', (e) => {
       state.search = e.target.value;
       state.page = 1;
@@ -208,6 +213,11 @@
   }
 
   function openPatientForm(patientId, container) {
+    const action = patientId ? 'edit' : 'create';
+    if (!HMSAuth.can('patients', action)) {
+      HMSNotifications.toast('You do not have permission to perform this action.', 'error');
+      return;
+    }
     const existing = patientId ? HMSStorage.getById(HMSStorage.KEYS.PATIENTS, patientId) : null;
     const nextId = existing ? existing.id : HMSStorage.generateId(HMSStorage.KEYS.PATIENTS, 'PAT', 1001);
 
@@ -335,16 +345,27 @@
   }
 
   function openPatientProfile(patientId, container) {
+    const user = HMSAuth.getCurrentUser();
+    if (!HMSPermissions.canAccessPatientRecord(user, patientId)) {
+      HMSNotifications.toast('Access denied: You are not assigned to this patient record.', 'error');
+      return;
+    }
     const p = HMSStorage.getById(HMSStorage.KEYS.PATIENTS, patientId);
     if (!p) return;
 
+    const showClinical = HMSPermissions.canViewClinicalHistory(user);
+    const showRx = HMSPermissions.canViewPrescriptions(user);
+    const canCreateRx = HMSPermissions.canCreatePrescriptions(user);
+    const showLabs = showClinical || HMSAuth.hasModuleAccess('laboratory');
+    const showBills = HMSPermissions.canViewFinancials(user);
+
     const appts = HMSStorage.getAll(HMSStorage.KEYS.APPOINTMENTS).filter((a) => a.patientId === p.id);
-    const rxList = HMSStorage.getAll(HMSStorage.KEYS.PRESCRIPTIONS).filter((r) => r.patientId === p.id);
-    const labs = HMSStorage.getAll(HMSStorage.KEYS.LAB_TESTS).filter((l) => l.patientId === p.id);
-    const bills = HMSStorage.getAll(HMSStorage.KEYS.INVOICES).filter((i) => i.patientId === p.id);
+    const rxList = showRx ? HMSStorage.getAll(HMSStorage.KEYS.PRESCRIPTIONS).filter((r) => r.patientId === p.id) : [];
+    const labs = showLabs ? HMSStorage.getAll(HMSStorage.KEYS.LAB_TESTS).filter((l) => l.patientId === p.id) : [];
+    const bills = showBills ? HMSStorage.getAll(HMSStorage.KEYS.INVOICES).filter((i) => i.patientId === p.id) : [];
 
     HMSApp.openModal({
-      title: `Patient EHR Profile — ${p.name}`,
+      title: `Patient Profile — ${p.name}`,
       size: 'lg',
       body: `
         <div class="d-flex align-center justify-between flex-wrap gap-4 mb-4" style="padding:16px; background:var(--bg-subtle); border-radius:12px;">
@@ -359,17 +380,17 @@
         </div>
 
         <div class="tabs-nav" id="patProfileTabs">
-          <button class="tab-btn active" data-tab="info">Personal &amp; Medical</button>
+          <button class="tab-btn active" data-tab="info">Personal${showClinical ? ' &amp; Medical' : ''}</button>
           <button class="tab-btn" data-tab="appts">Appointments (${appts.length})</button>
-          <button class="tab-btn" data-tab="rx">Prescriptions (${rxList.length})</button>
-          <button class="tab-btn" data-tab="labs">Lab Reports (${labs.length})</button>
-          <button class="tab-btn" data-tab="bills">Billing (${bills.length})</button>
+          ${showRx ? `<button class="tab-btn" data-tab="rx">Prescriptions (${rxList.length})</button>` : ''}
+          ${showLabs ? `<button class="tab-btn" data-tab="labs">Lab Reports (${labs.length})</button>` : ''}
+          ${showBills ? `<button class="tab-btn" data-tab="bills">Billing (${bills.length})</button>` : ''}
         </div>
 
         <div id="patTabContent"></div>
       `,
       footer: `
-        <button type="button" class="btn btn-outline" id="addRxFromProfileBtn"><i class="fa-solid fa-prescription"></i> Add Prescription</button>
+        ${canCreateRx ? `<button type="button" class="btn btn-outline" id="addRxFromProfileBtn"><i class="fa-solid fa-prescription"></i> Add Prescription</button>` : ''}
         <button type="button" class="btn btn-primary" onclick="HMSApp.closeModal()">Close</button>
       `
     });
@@ -385,8 +406,10 @@
             <div><span class="fs-xs text-muted">Registration Date</span><div class="fw-600">${HMSApp.formatDate(p.registrationDate)}</div></div>
             <div class="full-width"><span class="fs-xs text-muted">Address</span><div class="fw-600">${HMSApp.escapeHtml(p.address || '—')}</div></div>
             <div class="full-width"><span class="fs-xs text-muted">Emergency Contact</span><div class="fw-600">${HMSApp.escapeHtml(p.emergencyContact || '—')}</div></div>
-            <div><span class="fs-xs text-muted">Medical History</span><div class="p-2 mt-1" style="background:var(--bg-subtle);padding:10px;border-radius:8px;">${HMSApp.escapeHtml(p.medicalHistory || 'None recorded')}</div></div>
-            <div><span class="fs-xs text-muted">Known Allergies</span><div class="p-2 mt-1 text-danger fw-600" style="background:var(--danger-bg);padding:10px;border-radius:8px;">${HMSApp.escapeHtml(p.allergies || 'None')}</div></div>
+            ${showClinical ? `
+              <div><span class="fs-xs text-muted">Medical History</span><div class="p-2 mt-1" style="background:var(--bg-subtle);padding:10px;border-radius:8px;">${HMSApp.escapeHtml(p.medicalHistory || 'None recorded')}</div></div>
+              <div><span class="fs-xs text-muted">Known Allergies</span><div class="p-2 mt-1 text-danger fw-600" style="background:var(--danger-bg);padding:10px;border-radius:8px;">${HMSApp.escapeHtml(p.allergies || 'None')}</div></div>
+            ` : `<div class="full-width"><span class="badge badge-neutral"><i class="fa-solid fa-lock"></i> Clinical history &amp; allergies restricted to authorized medical staff</span></div>`}
           </div>
         `;
       } else if (tab === 'appts') {
@@ -428,7 +451,7 @@
       });
     });
 
-    document.getElementById('addRxFromProfileBtn').addEventListener('click', () => {
+    document.getElementById('addRxFromProfileBtn')?.addEventListener('click', () => {
       const docs = HMSStorage.getAll(HMSStorage.KEYS.DOCTORS);
       HMSApp.openModal({
         title: `Add Prescription for ${p.name}`,

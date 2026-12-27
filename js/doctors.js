@@ -37,7 +37,7 @@
             <button class="btn btn-sm ${state.view === 'cards' ? 'btn-primary' : 'btn-outline'}" style="border:none;" id="docViewCards"><i class="fa-solid fa-grip"></i> Cards</button>
             <button class="btn btn-sm ${state.view === 'table' ? 'btn-primary' : 'btn-outline'}" style="border:none;" id="docViewTable"><i class="fa-solid fa-table-list"></i> Table</button>
           </div>
-          <button class="btn btn-primary" id="addDoctorBtn"><i class="fa-solid fa-user-plus"></i> Add Doctor</button>
+          ${HMSAuth.can('doctors', 'create') ? `<button class="btn btn-primary" id="addDoctorBtn"><i class="fa-solid fa-user-plus"></i> Add Doctor</button>` : ''}
         </div>
       </div>
 
@@ -94,8 +94,8 @@
                 ${HMSApp.badgeForStatus(d.status)}
                 <div class="table-actions">
                   <button class="btn-icon" title="Profile" data-view-doc="${d.id}"><i class="fa-regular fa-eye"></i></button>
-                  <button class="btn-icon" title="Edit" data-edit-doc="${d.id}"><i class="fa-regular fa-pen-to-square"></i></button>
-                  ${HMSAuth.canDelete() ? `<button class="btn-icon danger" title="Delete" data-del-doc="${d.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                  ${HMSAuth.can('doctors', 'edit') ? `<button class="btn-icon" title="Edit" data-edit-doc="${d.id}"><i class="fa-regular fa-pen-to-square"></i></button>` : ''}
+                  ${HMSAuth.can('doctors', 'delete') ? `<button class="btn-icon danger" title="Delete" data-del-doc="${d.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                 </div>
               </div>
             </div>
@@ -136,7 +136,7 @@
 
     document.getElementById('docViewCards').addEventListener('click', () => { state.view = 'cards'; renderDoctors(container); });
     document.getElementById('docViewTable').addEventListener('click', () => { state.view = 'table'; renderDoctors(container); });
-    document.getElementById('addDoctorBtn').addEventListener('click', () => openDoctorForm(null, container));
+    document.getElementById('addDoctorBtn')?.addEventListener('click', () => openDoctorForm(null, container));
     document.getElementById('docSearch').addEventListener('input', (e) => { state.search = e.target.value; renderDoctors(container); });
     document.getElementById('docDeptFilter').addEventListener('change', (e) => { state.department = e.target.value; renderDoctors(container); });
     document.getElementById('docStatusFilter').addEventListener('change', (e) => { state.status = e.target.value; renderDoctors(container); });

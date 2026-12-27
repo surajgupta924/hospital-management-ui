@@ -56,7 +56,7 @@
             <button class="btn btn-sm ${state.view === 'list' ? 'btn-primary' : 'btn-outline'}" style="border:none;" id="apptViewList"><i class="fa-solid fa-list"></i> Schedule</button>
             <button class="btn btn-sm ${state.view === 'calendar' ? 'btn-primary' : 'btn-outline'}" style="border:none;" id="apptViewCal"><i class="fa-regular fa-calendar"></i> Calendar</button>
           </div>
-          <button class="btn btn-primary" id="bookApptBtn"><i class="fa-solid fa-calendar-plus"></i> Book Appointment</button>
+          ${HMSAuth.can('appointments', 'create') ? `<button class="btn btn-primary" id="bookApptBtn"><i class="fa-solid fa-calendar-plus"></i> Book Appointment</button>` : ''}
         </div>
       </div>
 
@@ -97,7 +97,7 @@
 
     document.getElementById('apptViewList').addEventListener('click', () => { state.view = 'list'; renderAppointments(container); });
     document.getElementById('apptViewCal').addEventListener('click', () => { state.view = 'calendar'; renderAppointments(container); });
-    document.getElementById('bookApptBtn').addEventListener('click', () => openAppointmentForm(null, container));
+    document.getElementById('bookApptBtn')?.addEventListener('click', () => openAppointmentForm(null, container));
     document.getElementById('apptSearch').addEventListener('input', (e) => { state.search = e.target.value; renderAppointments(container); });
     document.getElementById('apptDateFilter').addEventListener('change', (e) => { state.date = e.target.value; renderAppointments(container); });
     document.getElementById('apptDocFilter').addEventListener('change', (e) => { state.doctorId = e.target.value; renderAppointments(container); });
@@ -149,9 +149,9 @@
                         </td>
                         <td>
                           <div class="table-actions">
-                            <button class="btn-icon" title="Edit" data-edit-appt="${a.id}"><i class="fa-regular fa-pen-to-square"></i></button>
-                            ${a.status !== 'Cancelled' ? `<button class="btn-icon" title="Cancel Appointment" data-cancel-appt="${a.id}"><i class="fa-solid fa-ban text-warning"></i></button>` : ''}
-                            ${HMSAuth.canDelete() ? `<button class="btn-icon danger" title="Delete" data-del-appt="${a.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                            ${HMSAuth.can('appointments', 'edit') ? `<button class="btn-icon" title="Edit" data-edit-appt="${a.id}"><i class="fa-regular fa-pen-to-square"></i></button>` : ''}
+                            ${a.status !== 'Cancelled' && HMSAuth.can('appointments', 'reject') ? `<button class="btn-icon" title="Cancel Appointment" data-cancel-appt="${a.id}"><i class="fa-solid fa-ban text-warning"></i></button>` : ''}
+                            ${HMSAuth.can('appointments', 'delete') ? `<button class="btn-icon danger" title="Delete" data-del-appt="${a.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                           </div>
                         </td>
                       </tr>

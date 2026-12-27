@@ -5,6 +5,10 @@
   'use strict';
 
   function renderSettings(container) {
+    if (!HMSAuth.can('settings', 'manage')) {
+      HMSApp.navigate('dashboard');
+      return;
+    }
     const settings = HMSStorage.getSettings();
     const user = HMSAuth.getCurrentUser();
 

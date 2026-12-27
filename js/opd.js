@@ -34,8 +34,8 @@
           <p>Live outpatient token queue, walk-in registration &amp; appointment check-in</p>
         </div>
         <div class="page-header-actions">
-          <button class="btn btn-outline" id="opdCheckInApptBtn"><i class="fa-solid fa-calendar-check"></i> Check-in Appointment (${todaysAppts.length})</button>
-          <button class="btn btn-primary" id="opdWalkInBtn"><i class="fa-solid fa-person-walking"></i> Walk-in Registration</button>
+          ${HMSAuth.can('opd', 'create') ? `<button class="btn btn-outline" id="opdCheckInApptBtn"><i class="fa-solid fa-calendar-check"></i> Check-in Appointment (${todaysAppts.length})</button>
+          <button class="btn btn-primary" id="opdWalkInBtn"><i class="fa-solid fa-person-walking"></i> Walk-in Registration</button>` : ''}
         </div>
       </div>
 
@@ -104,8 +104,8 @@
       </div>
     `;
 
-    document.getElementById('opdWalkInBtn').addEventListener('click', () => openWalkInModal(container));
-    document.getElementById('opdCheckInApptBtn').addEventListener('click', () => openCheckInModal(todaysAppts, container));
+    document.getElementById('opdWalkInBtn')?.addEventListener('click', () => openWalkInModal(container));
+    document.getElementById('opdCheckInApptBtn')?.addEventListener('click', () => openCheckInModal(todaysAppts, container));
 
     container.querySelectorAll('[data-opd-start]').forEach((b) => {
       b.addEventListener('click', () => {

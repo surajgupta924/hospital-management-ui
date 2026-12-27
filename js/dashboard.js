@@ -13,15 +13,21 @@
   }
 
   function renderDashboard(container) {
+    const user = HMSAuth.getCurrentUser();
     const today = HMSStorage.todayStr(0);
-    const patients = HMSStorage.getAll(HMSStorage.KEYS.PATIENTS);
+    const accessiblePatIds = HMSPermissions.getAccessiblePatientIds(user);
+    const patients = HMSStorage.getAll(HMSStorage.KEYS.PATIENTS).filter((p) => accessiblePatIds.includes(p.id));
     const doctors = HMSStorage.getAll(HMSStorage.KEYS.DOCTORS);
-    const appointments = HMSStorage.getAll(HMSStorage.KEYS.APPOINTMENTS);
+    let appointments = HMSStorage.getAll(HMSStorage.KEYS.APPOINTMENTS);
+    if (user?.role === 'Doctor' && user.doctorId) {
+      appointments = appointments.filter((a) => a.doctorId === user.doctorId);
+    }
     const beds = HMSStorage.getAll(HMSStorage.KEYS.BEDS);
     const invoices = HMSStorage.getAll(HMSStorage.KEYS.INVOICES);
     const emergencies = HMSStorage.getAll(HMSStorage.KEYS.EMERGENCIES);
     const logs = HMSStorage.getAll(HMSStorage.KEYS.ACTIVITY_LOGS);
-    const alerts = HMSNotifications.getLiveNotifications();
+    const alerts = HMSNotifications.getLiveNotifications().filter((a) => HMSAuth.hasModuleAccess(a.module));
+    const canSeeFinancials = HMSPermissions.canViewFinancials(user);
 
     const todaysAppts = appointments.filter((a) => a.date === today);
     const availableBeds = beds.filter((b) => b.status === 'Available').length;
@@ -45,7 +51,7 @@
       { label: 'Admit Patient', icon: 'fa-bed-pulse', module: 'admissions', action: 'new' },
       { label: 'Create Invoice', icon: 'fa-file-invoice-dollar', module: 'billing', action: 'new' },
       { label: 'Emergency Triage', icon: 'fa-truck-medical', module: 'emergency', action: 'new' }
-    ].filter((q) => HMSAuth.hasModuleAccess(q.module));
+    ].filter((q) => HMSAuth.can(q.module, q.action === 'new' ? 'create' : 'view'));
 
     // Ward Occupancy Breakdown
     const wards = {};
@@ -133,6 +139,7 @@
           <div class="kpi-icon purple"><i class="fa-solid fa-bed-pulse"></i></div>
         </div>
 
+        ${canSeeFinancials ? `
         <div class="kpi-card">
           <div>
             <div class="kpi-label">Total Revenue Collected</div>
@@ -150,6 +157,7 @@
           </div>
           <div class="kpi-icon amber"><i class="fa-solid fa-clock-rotate-left"></i></div>
         </div>
+        ` : ''}
       </div>
 
       <!-- Charts Row 1 -->

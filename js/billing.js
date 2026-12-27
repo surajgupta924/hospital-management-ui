@@ -49,7 +49,7 @@
           <p>Collected: <strong>${HMSApp.formatCurrency(totalCollected)}</strong> &bull; Pending Balance: <strong class="text-warning">${HMSApp.formatCurrency(totalPending)}</strong></p>
         </div>
         <div class="page-header-actions">
-          <button class="btn btn-primary" id="newInvoiceBtn"><i class="fa-solid fa-file-invoice-dollar"></i> Generate Invoice</button>
+          ${HMSAuth.can('billing', 'create') ? `<button class="btn btn-primary" id="newInvoiceBtn"><i class="fa-solid fa-file-invoice-dollar"></i> Generate Invoice</button>` : ''}
         </div>
       </div>
 
@@ -99,10 +99,10 @@
                         <td>${HMSApp.badgeForStatus(inv.status)}</td>
                         <td>
                           <div class="table-actions">
-                            ${t.balance > 0 && inv.status !== 'Cancelled' ? `<button class="btn btn-sm btn-success" data-pay-inv="${inv.id}">Pay</button>` : ''}
+                            ${t.balance > 0 && inv.status !== 'Cancelled' && HMSAuth.can('billing', 'approve') ? `<button class="btn btn-sm btn-success" data-pay-inv="${inv.id}">Pay</button>` : ''}
                             <button class="btn-icon" title="Print Invoice" data-print-inv="${inv.id}"><i class="fa-solid fa-print"></i></button>
-                            <button class="btn-icon" title="Edit" data-edit-inv="${inv.id}"><i class="fa-regular fa-pen-to-square"></i></button>
-                            ${HMSAuth.canDelete() ? `<button class="btn-icon danger" data-del-inv="${inv.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                            ${HMSAuth.can('billing', 'edit') ? `<button class="btn-icon" title="Edit" data-edit-inv="${inv.id}"><i class="fa-regular fa-pen-to-square"></i></button>` : ''}
+                            ${HMSAuth.can('billing', 'delete') ? `<button class="btn-icon danger" data-del-inv="${inv.id}"><i class="fa-regular fa-trash-can"></i></button>` : ''}
                           </div>
                         </td>
                       </tr>
@@ -114,7 +114,7 @@
       </div>
     `;
 
-    document.getElementById('newInvoiceBtn').addEventListener('click', () => openInvoiceForm(null, container));
+    document.getElementById('newInvoiceBtn')?.addEventListener('click', () => openInvoiceForm(null, container));
     document.getElementById('billSearch').addEventListener('input', (e) => { state.search = e.target.value; renderBilling(container); });
     document.getElementById('billStatusFilter').addEventListener('change', (e) => { state.status = e.target.value; renderBilling(container); });
 

@@ -179,6 +179,13 @@
   }
 
   function renderReports(container) {
+    const user = HMSAuth.getCurrentUser();
+    const allowedTypes = HMSPermissions.getAllowedReportTypes(user);
+    const visibleReports = REPORT_TYPES.filter((r) => allowedTypes.includes(r.id));
+    if (visibleReports.length > 0 && !allowedTypes.includes(state.type)) {
+      state.type = visibleReports[0].id;
+    }
+    const canExport = HMSAuth.can('reports', 'export');
     const data = buildReportData();
 
     container.innerHTML = `
@@ -189,7 +196,7 @@
         </div>
         <div class="page-header-actions">
           <button class="btn btn-outline" id="repPrintBtn"><i class="fa-solid fa-print"></i> Print Report</button>
-          <button class="btn btn-success" id="repCsvBtn"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+          ${canExport ? `<button class="btn btn-success" id="repCsvBtn"><i class="fa-solid fa-file-csv"></i> Export CSV</button>` : ''}
         </div>
       </div>
 
@@ -197,7 +204,7 @@
         <div class="table-toolbar" style="border-bottom:none;">
           <div class="toolbar-filters">
             <select id="repType" class="filter-select">
-              ${REPORT_TYPES.map((r) => `<option value="${r.id}" ${state.type === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}
+              ${visibleReports.map((r) => `<option value="${r.id}" ${state.type === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}
             </select>
             <input type="date" id="repFrom" class="filter-select" value="${state.from}" title="From Date" />
             <input type="date" id="repTo" class="filter-select" value="${state.to}" title="To Date" />
@@ -247,7 +254,7 @@
     document.getElementById('repResetBtn').addEventListener('click', () => { state.from = ''; state.to = ''; state.search = ''; renderReports(container); });
     document.getElementById('repPrintBtn').addEventListener('click', () => window.print());
 
-    document.getElementById('repCsvBtn').addEventListener('click', () => {
+    document.getElementById('repCsvBtn')?.addEventListener('click', () => {
       const csvRows = [data.columns.join(',')].concat(
         data.rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
       );
